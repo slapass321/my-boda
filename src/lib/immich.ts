@@ -89,7 +89,7 @@ async function getJson<T>(url: string, fetchImpl: typeof fetch): Promise<T> {
   return (await res.json()) as T;
 }
 
-type RawAsset = { id: string; type?: string; width?: number | null; height?: number | null; exifInfo?: { exifImageWidth?: number; exifImageHeight?: number } };
+type RawAsset = { id: string; type?: string; fileCreatedAt?: string; width?: number | null; height?: number | null; exifInfo?: { exifImageWidth?: number; exifImageHeight?: number } };
 type SharedLinkMe = {
   album?: { id: string; albumName?: string; assets?: RawAsset[] };
   assets?: RawAsset[];
@@ -117,7 +117,8 @@ export async function listImmichAlbum(share: ImmichShare, fetchImpl: typeof fetc
   const name = me.album.albumName;
   const embedded = me.album.assets?.length ? me.album.assets : me.assets?.length ? me.assets : null;
   if (embedded) {
-    return { name, assets: embedded.map(fromRaw) };
+    const newestFirst = [...embedded].sort((a, b) => (b.fileCreatedAt ?? "").localeCompare(a.fileCreatedAt ?? ""));
+    return { name, assets: newestFirst.map(fromRaw) };
   }
 
   const albumId = me.album.id;
@@ -171,17 +172,20 @@ export async function uploadToImmich(
   if (!res.ok) throw new ImmichError(res.status);
   const result = (await res.json()) as ImmichUploadResult;
 
-  // Older Immich servers don't add shared-link uploads to the album themselves;
-  // newer ones already did and report the asset as a duplicate here.
-  const me = await getJson<SharedLinkMe>(immichUrl(share, "/shared-links/me"), fetchImpl);
-  if (me.album) {
-    const add = await fetchImpl(immichUrl(share, `/albums/${me.album.id}/assets`), {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: [result.id] }),
-      cache: "no-store",
-    });
-    if (!add.ok) throw new ImmichError(add.status);
+  // Older Immich servers don't add shared-link uploads to the album themselves.
+  // Newer ones already did and may reject this, so it's best-effort.
+  try {
+    const me = await getJson<SharedLinkMe>(immichUrl(share, "/shared-links/me"), fetchImpl);
+    if (me.album) {
+      await fetchImpl(immichUrl(share, `/albums/${me.album.id}/assets`), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [result.id] }),
+        cache: "no-store",
+      });
+    }
+  } catch {
+    // The asset is uploaded; album membership is handled by the server where supported.
   }
   return result;
 }

@@ -39,7 +39,11 @@ export async function POST(req: NextRequest) {
   }
 
   const maxBytes = maxFileBytes();
-  if (Number(req.headers.get("content-length") ?? 0) > maxBytes * IMMICH_MAX_FILES_PER_REQUEST) {
+  const contentLength = Number(req.headers.get("content-length"));
+  if (!req.headers.get("content-length") || !Number.isFinite(contentLength)) {
+    return NextResponse.json({ error: "length_required" }, { status: 411 });
+  }
+  if (contentLength > maxBytes * IMMICH_MAX_FILES_PER_REQUEST) {
     return NextResponse.json({ error: "payload_too_large" }, { status: 413 });
   }
 

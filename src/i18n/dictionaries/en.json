@@ -126,7 +126,8 @@
       "meat": "Meat",
       "fish": "Fish"
     },
-    "exportPhotos": "Export photos"
+    "exportPhotos": "Export photos",
+    "exportLocalPhotos": "Export photos (built-in gallery)"
   },
   "common": {
     "skipToContent": "Skip to content",
