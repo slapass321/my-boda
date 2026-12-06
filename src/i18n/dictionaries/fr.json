@@ -415,6 +415,7 @@
     "close": "Fermer"
   },
   "countdown": {
+    "label": "Compte à rebours jusqu'au mariage",
     "days": "Jours",
     "hours": "Heures",
     "minutes": "Minutes",

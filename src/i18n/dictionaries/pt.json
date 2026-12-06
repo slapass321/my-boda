@@ -415,6 +415,7 @@
     "close": "Fechar"
   },
   "countdown": {
+    "label": "Contagem regressiva para o casamento",
     "days": "Dias",
     "hours": "Horas",
     "minutes": "Minutos",

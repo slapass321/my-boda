@@ -9,6 +9,7 @@ export type CountdownLabels = {
   seconds: string;
   today: string;
   married: string;
+  label?: string;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -68,7 +69,7 @@ export function Countdown({ date, time, labels, accent, className = "" }: Props)
   ];
 
   return (
-    <div className={`flex justify-center gap-3 sm:gap-6 ${className}`} aria-label="Countdown" role="timer">
+    <div className={`flex justify-center gap-3 sm:gap-6 ${className}`} aria-label={labels.label ?? "Countdown"} role="timer">
       {units.map(([key, value]) => (
         <div key={key} className="min-w-[4rem] text-center">
           <p className="font-serif text-3xl tabular-nums md:text-4xl" style={{ color: accent }}>

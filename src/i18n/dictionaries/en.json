@@ -415,6 +415,7 @@
     "close": "Close"
   },
   "countdown": {
+    "label": "Countdown to the wedding",
     "days": "Days",
     "hours": "Hours",
     "minutes": "Minutes",
