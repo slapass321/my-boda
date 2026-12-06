@@ -123,6 +123,17 @@ describe("password-protected shares", () => {
     expect((await listImmichAlbum(share, fetchImpl)).assets.map((a) => a.id)).toEqual(["a1"]);
   });
 
+  it("does not upload when the share password is rejected", async () => {
+    const urls: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      urls.push(url);
+      if (url.includes("/shared-links/login")) return jsonResponse({ message: "Invalid password" }, 401);
+      return jsonResponse({ id: "new", status: "created" }, 201);
+    }) as unknown as typeof fetch;
+    await expect(uploadToImmich(share, new File(["d"], "a.jpg", { type: "image/jpeg" }), fetchImpl)).rejects.toThrow("(401)");
+    expect(urls.some((u) => u.includes("/api/assets?"))).toBe(false);
+  });
+
   it("reads IMMICH_SHARE_PASSWORD", () => {
     expect(getImmichShare({ IMMICH_SHARE_URL: "https://photos.example.com/share/key1", IMMICH_SHARE_PASSWORD: "pw" })?.password).toBe("pw");
   });

@@ -213,6 +213,8 @@ export async function uploadToImmich(
   form.append("deviceAssetId", `my-boda-${Date.now()}-${Math.random().toString(36).slice(2)}-${file.name}`);
   form.append("deviceId", "my-boda");
 
+  // Read the share first so a rejected password fails before Immich stores the file.
+  const me = await getSharedLinkMe(share, fetchImpl);
   const res = await fetchImpl(immichUrl(share, "/assets"), { method: "POST", body: form, cache: "no-store" });
   if (!res.ok) throw new ImmichError(res.status);
   const result = (await res.json()) as ImmichUploadResult;
@@ -220,7 +222,6 @@ export async function uploadToImmich(
   // Older Immich servers don't add shared-link uploads to the album themselves.
   // Newer ones already did and may reject this, so a failed add is only an
   // error when the asset really is missing from the album.
-  const me = await getSharedLinkMe(share, fetchImpl);
   if (me.album && !(await addToAlbum(share, me.album.id, result.id, fetchImpl))) {
     const album = await listImmichAlbum(share, fetchImpl);
     if (!album.assets.some((asset) => asset.id === result.id)) throw new ImmichError(502);
