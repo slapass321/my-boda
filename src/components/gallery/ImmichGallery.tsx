@@ -23,6 +23,8 @@ export function ImmichGallery({ assets, messages }: Props) {
     if (open === null) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(null);
+      // Arrow keys on a focused video seek within it instead of switching items.
+      if (e.target instanceof HTMLVideoElement) return;
       if (e.key === "ArrowRight") step(1);
       if (e.key === "ArrowLeft") step(-1);
     };
