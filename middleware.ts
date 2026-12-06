@@ -247,5 +247,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next|.*\\..*).*)"],
+  // The Immich upload route is public and streams large bodies, which
+  // middleware would otherwise buffer and truncate at 10 MB.
+  matcher: ["/((?!_next|api/v1/immich/upload|.*\\..*).*)"],
 };
