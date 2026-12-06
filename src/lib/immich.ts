@@ -171,17 +171,20 @@ export async function uploadToImmich(
   if (!res.ok) throw new ImmichError(res.status);
   const result = (await res.json()) as ImmichUploadResult;
 
-  // Older Immich servers don't add shared-link uploads to the album themselves;
-  // newer ones already did and report the asset as a duplicate here.
-  const me = await getJson<SharedLinkMe>(immichUrl(share, "/shared-links/me"), fetchImpl);
-  if (me.album) {
-    const add = await fetchImpl(immichUrl(share, `/albums/${me.album.id}/assets`), {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids: [result.id] }),
-      cache: "no-store",
-    });
-    if (!add.ok) throw new ImmichError(add.status);
+  // Older Immich servers don't add shared-link uploads to the album themselves.
+  // Newer ones already did and may reject this, so it's best-effort.
+  try {
+    const me = await getJson<SharedLinkMe>(immichUrl(share, "/shared-links/me"), fetchImpl);
+    if (me.album) {
+      await fetchImpl(immichUrl(share, `/albums/${me.album.id}/assets`), {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: [result.id] }),
+        cache: "no-store",
+      });
+    }
+  } catch {
+    // The asset is uploaded; album membership is handled by the server where supported.
   }
   return result;
 }

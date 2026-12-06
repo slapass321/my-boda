@@ -83,6 +83,19 @@ describe("listImmichAlbum", () => {
 });
 
 describe("uploadToImmich", () => {
+  it("still succeeds when the album add is rejected", async () => {
+    const fetchImpl = (async (url: string) => {
+      if (url.includes("/shared-links/me")) return jsonResponse({ album: { id: "alb" } });
+      if (url.includes("/albums/")) return jsonResponse({ message: "Not found or no album.addAsset access" }, 400);
+      return jsonResponse({ id: "new", status: "created" }, 201);
+    }) as unknown as typeof fetch;
+    const share = parseImmichShareUrl("https://photos.example.com/share/key1")!;
+    await expect(uploadToImmich(share, new File(["d"], "a.jpg", { type: "image/jpeg" }), fetchImpl)).resolves.toEqual({
+      id: "new",
+      status: "created",
+    });
+  });
+
   it("posts multipart data with the share key and adds the asset to the album", async () => {
     let captured: { url: string; body: FormData } | null = null;
     let albumAdd: { url: string; method?: string; body?: string } | null = null;
