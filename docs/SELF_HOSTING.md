@@ -51,11 +51,7 @@ Compose already wires the `postgres` service — no extra steps needed:
    ```
    DATABASE_URL="postgresql://myboda:myboda@postgres:5432/myboda"
    ```
-3. Run migration:
-   ```bash
-   docker compose exec app npx prisma migrate deploy
-   ```
-4. `docker compose up --build -d`
+3. `docker compose up --build -d` — the app container runs `prisma migrate deploy` on every start, so the schema is created on first boot and updated after `git pull`.
 
 Do not mix SQLite and Postgres URLs without migrating — see Migration below.
 
@@ -137,7 +133,19 @@ curl -H "Cookie: session=..." http://localhost:3000/api/v1/guests/export -o gues
 docker compose exec app npx prisma migrate deploy
 
 # 4. Re-import: use prisma seed or a small script to insert from guests.csv
-#    Alternatively, use `pgloader` or Prisma's `db push` for manual migration.
+#    Alternatively, use `pgloader` for manual migration.
+```
+
+### Database created without migrations (`db push`)
+
+If the schema was created with `prisma db push` (or by hand), the app exits on
+start with `Error: P3005` because the database has no migration history.
+Mark the existing migrations as applied once, then start the app:
+
+```bash
+docker compose stop app
+docker compose run --rm app sh -c 'for m in prisma/migrations/*/; do npx prisma migrate resolve --applied "$(basename "$m")"; done'
+docker compose up -d app
 ```
 
 ### Host migration (SQLite legacy path — for Postgres use `pg_dump` / `pg_restore` instead, see below)
@@ -183,9 +191,16 @@ docker compose restart app
 
 ```bash
 docker compose exec postgres pg_dump -U myboda myboda > backup.sql
-# Restore
-cat backup.sql | docker compose exec -T postgres psql -U myboda myboda
+# Restore — the app creates the schema on start, so stop it and replace the
+# schema with the dump in one transaction (rolled back if anything fails).
+test -s backup.sql && docker compose stop app && \
+  { echo 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'; cat backup.sql; } | \
+  docker compose exec -T postgres psql -U myboda myboda -v ON_ERROR_STOP=1 --single-transaction
+docker compose start app
 ```
+
+If the app then exits with `Error: P3005`, the backup came from a database
+without migration history — see [Database created without migrations](#database-created-without-migrations-db-push).
 
 ### Gallery uploads
 
