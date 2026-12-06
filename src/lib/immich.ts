@@ -117,7 +117,8 @@ export async function listImmichAlbum(share: ImmichShare, fetchImpl: typeof fetc
   const name = me.album.albumName;
   const embedded = me.album.assets?.length ? me.album.assets : me.assets?.length ? me.assets : null;
   if (embedded) {
-    const newestFirst = [...embedded].sort((a, b) => (b.fileCreatedAt ?? "").localeCompare(a.fileCreatedAt ?? ""));
+    const createdAt = (asset: RawAsset) => Date.parse(asset.fileCreatedAt ?? "") || 0;
+    const newestFirst = [...embedded].sort((a, b) => createdAt(b) - createdAt(a));
     return { name, assets: newestFirst.map(fromRaw) };
   }
 

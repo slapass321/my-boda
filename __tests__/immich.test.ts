@@ -64,9 +64,11 @@ describe("listImmichAlbum", () => {
         assets: [
           { id: "old", fileCreatedAt: "2027-06-12T10:00:00.000Z" },
           { id: "new", fileCreatedAt: "2027-06-12T18:00:00.000Z" },
+          { id: "whole", fileCreatedAt: "2027-06-12T19:00:00Z" },
+          { id: "frac", fileCreatedAt: "2027-06-12T19:00:00.500Z" },
         ],
       })) as unknown as typeof fetch;
-    expect((await listImmichAlbum(share, fetchImpl)).assets.map((a) => a.id)).toEqual(["new", "old"]);
+    expect((await listImmichAlbum(share, fetchImpl)).assets.map((a) => a.id)).toEqual(["frac", "whole", "new", "old"]);
   });
 
   it("uses top-level shared-link assets when present", async () => {
