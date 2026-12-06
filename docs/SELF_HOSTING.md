@@ -133,7 +133,19 @@ curl -H "Cookie: session=..." http://localhost:3000/api/v1/guests/export -o gues
 docker compose exec app npx prisma migrate deploy
 
 # 4. Re-import: use prisma seed or a small script to insert from guests.csv
-#    Alternatively, use `pgloader` or Prisma's `db push` for manual migration.
+#    Alternatively, use `pgloader` for manual migration.
+```
+
+### Database created without migrations (`db push`)
+
+If the schema was created with `prisma db push` (or by hand), the app exits on
+start with `Error: P3005` because the database has no migration history.
+Mark the existing migrations as applied once, then start the app:
+
+```bash
+docker compose stop app
+docker compose run --rm app sh -c 'for m in prisma/migrations/*/; do npx prisma migrate resolve --applied "$(basename "$m")"; done'
+docker compose up -d app
 ```
 
 ### Host migration (SQLite legacy path — for Postgres use `pg_dump` / `pg_restore` instead, see below)
