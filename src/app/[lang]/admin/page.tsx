@@ -6,6 +6,7 @@ import { guestService } from "@/lib/services/guestService";
 import { prisma } from "@/lib/prisma";
 import { ADMIN_COOKIE_NAME, parseStaffSession } from "@/lib/auth";
 import { getDictionary, type Locale } from "@/lib/i18n";
+import { getImmichShare } from "@/lib/immich";
 
 export const dynamic = "force-dynamic";
 
@@ -51,7 +52,7 @@ export default async function AdminPage({ params, searchParams }: { params: Prom
       <div className="mb-6 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{dict.guestManagement}</h1>
         <div className="flex items-center gap-2">
-          {(role === "COUPLE" || role === "SYSADMIN") && (
+          {(role === "COUPLE" || role === "SYSADMIN") && !getImmichShare() && (
             <a
               href="/api/v1/admin/gallery/export"
               className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50"
