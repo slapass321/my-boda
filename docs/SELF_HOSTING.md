@@ -51,11 +51,7 @@ Compose already wires the `postgres` service — no extra steps needed:
    ```
    DATABASE_URL="postgresql://myboda:myboda@postgres:5432/myboda"
    ```
-3. Run migration:
-   ```bash
-   docker compose exec app npx prisma migrate deploy
-   ```
-4. `docker compose up --build -d`
+3. `docker compose up --build -d` — the app container runs `prisma migrate deploy` on every start, so the schema is created on first boot and updated after `git pull`.
 
 Do not mix SQLite and Postgres URLs without migrating — see Migration below.
 
