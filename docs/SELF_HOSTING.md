@@ -191,11 +191,11 @@ docker compose restart app
 
 ```bash
 docker compose exec postgres pg_dump -U myboda myboda > backup.sql
-# Restore — the app creates the schema on start, so stop it and empty the
-# schema first; the dump recreates the tables, data and migration history.
-docker compose stop app
-docker compose exec -T postgres psql -U myboda myboda -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'
-cat backup.sql | docker compose exec -T postgres psql -U myboda myboda
+# Restore — the app creates the schema on start, so stop it and replace the
+# schema with the dump in one transaction (rolled back if anything fails).
+test -s backup.sql && docker compose stop app && \
+  { echo 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;'; cat backup.sql; } | \
+  docker compose exec -T postgres psql -U myboda myboda -v ON_ERROR_STOP=1 --single-transaction
 docker compose start app
 ```
 
