@@ -104,6 +104,10 @@ function isGuestApiPath(path: string): boolean {
   return path === "/api/v1/guests" || path.startsWith("/api/v1/guests/");
 }
 
+function isHouseholdApiPath(path: string): boolean {
+  return path === "/api/v1/households" || path.startsWith("/api/v1/households/");
+}
+
 function isAlwaysAllowApi(path: string): boolean {
   return (
     path === "/api/v1/guest/verify" ||
@@ -128,7 +132,7 @@ function authorizeStaffApi(path: string, method: string, valid: boolean, role: s
     if (method.toUpperCase() === "POST") return valid && (role === "COUPLE" || role === "SYSADMIN");
     return valid && role !== null && STAFF_ROLES.includes(role);
   }
-  if (isGuestApiPath(path)) return valid && role !== null && STAFF_ROLES.includes(role);
+  if (isGuestApiPath(path) || isHouseholdApiPath(path)) return valid && role !== null && STAFF_ROLES.includes(role);
   return true;
 }
 

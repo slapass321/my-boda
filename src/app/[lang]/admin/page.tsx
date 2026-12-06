@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { StatsCards } from "@/components/admin/StatsCards";
 import { GuestTable } from "@/components/admin/GuestTable";
+import { InvitationManager } from "@/components/admin/InvitationManager";
 import Checklist from "@/components/onboarding/Checklist";
 import { guestService } from "@/lib/services/guestService";
 import { prisma } from "@/lib/prisma";
@@ -95,6 +96,9 @@ export default async function AdminPage({ params, searchParams }: { params: Prom
         guests={serialized as any}
         labels={{ totalGuests: dict.totalGuests, confirmed: dict.confirmed, declined: dict.declined, pending: dict.pending }}
       />
+      <div className="mt-8">
+        <InvitationManager />
+      </div>
       <div className="mt-8">
         <GuestTable guests={serialized as any} lang={lang} dict={dict} />
       </div>

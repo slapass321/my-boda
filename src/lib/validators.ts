@@ -28,5 +28,20 @@ export const guestUpdateSchema = z.object({
   plusOneName: z.string().max(100).optional().nullable(),
 });
 
+export const householdMemberSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  email: z.string().trim().email().max(256).optional().nullable(),
+  category: z.enum(["family", "friends", "colleagues", "other"]).default("family"),
+  plusOne: z.boolean().default(false),
+  plusOneName: z.string().trim().max(100).optional().nullable(),
+});
+
+export const householdCreateSchema = z.object({
+  label: z.string().trim().min(1).max(100),
+  maxGuests: z.number().int().min(1).max(10).default(2),
+  members: z.array(householdMemberSchema).min(1).max(20),
+});
+
 export type RsvpInput = z.infer<typeof rsvpSchema>;
 export type GuestUpdateInput = z.infer<typeof guestUpdateSchema>;
+export type HouseholdCreateInput = z.infer<typeof householdCreateSchema>;
