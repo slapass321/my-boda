@@ -106,7 +106,8 @@ All variables are documented in [`.env.example`](.env.example). Copy it to `.env
 | `NEXT_PUBLIC_VENUE_MAP_URL` | public | `""` | Google/Apple Maps URL for `/info` |
 | `DATABASE_URL` | server | `postgresql://myboda:myboda@postgres:5432/myboda` | Postgres (Vercel, Neon, Supabase, or Docker `postgres` service) |
 | `UPLOAD_DIR` | server | `./data/uploads` | Persistent directory for gallery photos (Docker volume `uploads_data`). Not supported on Vercel's ephemeral filesystem |
-| `IMMICH_SHARE_URL` | server | `""` | Public Immich shared-album link (allow upload, no password) — switches `/gallery` to Immich |
+| `IMMICH_SHARE_URL` | server | `""` | Public Immich shared-album link (allow upload) — switches `/gallery` to Immich |
+| `IMMICH_SHARE_PASSWORD` | server | `""` | Password of the shared link, if it has one |
 | `IMMICH_INTERNAL_URL` | server | `""` | Optional URL the server uses to reach Immich (e.g. `http://immich-server:2283`) |
 | `ADMIN_PASSWORD` | server | `admin123` | Admin dashboard password (HMAC-hashed, httpOnly cookie) |
 

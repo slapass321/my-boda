@@ -216,12 +216,13 @@ it, the rest of the app is fully DB-backed.
 Use your own [Immich](https://immich.app) server as the guest photo album instead of the built-in gallery.
 
 1. In Immich, create an album (e.g. "Our wedding").
-2. Share → **Create link**: enable **Allow upload**, leave **Password** empty, optionally set a custom URL slug.
+2. Share → **Create link**: enable **Allow upload**, optionally set a password and a custom URL slug.
 3. Copy the link (`https://photos.example.com/share/<key>` or `https://photos.example.com/s/<slug>`) into `IMMICH_SHARE_URL`.
+   If the link has a password, put it in `IMMICH_SHARE_PASSWORD`. Guests still see the album on `/gallery` without it; the password only protects the Immich link itself.
 4. If my-boda reaches Immich over an internal network, set `IMMICH_INTERNAL_URL` (e.g. `http://immich-server:2283`).
 5. `docker compose up -d` (no rebuild needed — these are server-only vars).
 
-`/gallery` then shows the album to anyone (no invite code), guests upload photos and videos at full quality, and every upload lands in the shared album. The site proxies thumbnails and uploads, so guests only ever talk to your wedding domain. Uploads are rate-limited per IP; set `IMMICH_MAX_UPLOAD_MB` to cap file size (default 200 MB) and raise your reverse proxy's body limit to match (e.g. Nginx `client_max_body_size 200m;`).
+`/gallery` then shows the album to anyone (no invite code), guests upload photos and videos at full quality, and every upload lands in the shared album. The site proxies thumbnails and uploads, so guests only ever talk to your wedding domain. Immich shared links can expire, so check the expiry date before the wedding. Uploads are rate-limited per IP; set `IMMICH_MAX_UPLOAD_MB` to cap file size (default 200 MB) and raise your reverse proxy's body limit to match (e.g. Nginx `client_max_body_size 200m;`).
 
 ## 7. Users & Roles
 

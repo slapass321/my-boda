@@ -6,13 +6,12 @@ import type { ImmichAsset } from "@/lib/immich";
 
 type Props = {
   assets: ImmichAsset[];
-  shareUrl: string;
   messages: Dictionary["gallery"];
 };
 
 const thumb = (id: string, size: "thumbnail" | "preview") => `/api/v1/immich/assets/${id}?size=${size}`;
 
-export function ImmichGallery({ assets, shareUrl, messages }: Props) {
+export function ImmichGallery({ assets, messages }: Props) {
   const [open, setOpen] = useState<number | null>(null);
 
   const step = useCallback(
@@ -24,6 +23,8 @@ export function ImmichGallery({ assets, shareUrl, messages }: Props) {
     if (open === null) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(null);
+      // Arrow keys on a focused video seek within it instead of switching items.
+      if (e.target instanceof HTMLVideoElement) return;
       if (e.key === "ArrowRight") step(1);
       if (e.key === "ArrowLeft") step(-1);
     };
@@ -68,8 +69,19 @@ export function ImmichGallery({ assets, shareUrl, messages }: Props) {
           onClick={() => setOpen(null)}
         >
           <div className="relative flex max-h-full max-w-5xl flex-col items-center" onClick={(e) => e.stopPropagation()}>
-            {/* eslint-disable-next-line @next/next/no-img-element -- proxied Immich preview */}
-            <img src={thumb(current.id, "preview")} alt="" className="max-h-[80vh] max-w-full object-contain" />
+            {current.isImage ? (
+              // eslint-disable-next-line @next/next/no-img-element -- proxied Immich preview
+              <img src={thumb(current.id, "preview")} alt="" className="max-h-[80vh] max-w-full object-contain" />
+            ) : (
+              <video
+                key={current.id}
+                src={`/api/v1/immich/assets/${current.id}/video`}
+                poster={thumb(current.id, "preview")}
+                controls
+                playsInline
+                className="max-h-[80vh] max-w-full"
+              />
+            )}
             <div className="mt-3 flex items-center gap-4 text-sm text-white">
               <button type="button" onClick={() => step(-1)} className="rounded border border-white/40 px-3 py-1">
                 ← {messages.previous}
@@ -80,11 +92,6 @@ export function ImmichGallery({ assets, shareUrl, messages }: Props) {
               <button type="button" onClick={() => step(1)} className="rounded border border-white/40 px-3 py-1">
                 {messages.next} →
               </button>
-              {!current.isImage && (
-                <a href={shareUrl} target="_blank" rel="noopener noreferrer" className="underline">
-                  {messages.playInImmich}
-                </a>
-              )}
               <button type="button" onClick={() => setOpen(null)} className="rounded border border-white/40 px-3 py-1">
                 {messages.close}
               </button>
