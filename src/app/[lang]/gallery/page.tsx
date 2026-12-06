@@ -59,7 +59,7 @@ export default async function GalleryPage({
               <p className="mb-4 text-xs uppercase tracking-widest text-stone-500">
                 {dict.gallery.photoCount.replace("{count}", String(album.assets.length))}
               </p>
-              <ImmichGallery assets={album.assets} shareUrl={immich.shareUrl} messages={dict.gallery} />
+              <ImmichGallery assets={album.assets} messages={dict.gallery} />
             </>
           ) : (
             <p role="alert" className="rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
