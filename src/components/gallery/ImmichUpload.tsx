@@ -50,8 +50,13 @@ export function ImmichUpload({ messages }: { messages: Dictionary["gallery"] }) 
           succeeded++;
           update(item.id, { status: "done" });
         } else {
-          update(item.id, { status: "error", error: errorText(body.failures?.[0]?.code ?? body.error, messages) });
-          if (res.status === 429) break;
+          const error = errorText(body.failures?.[0]?.code ?? body.error, messages);
+          update(item.id, { status: "error", error });
+          if (res.status === 429) {
+            const pending = new Set(queued.slice(queued.indexOf(item) + 1).map((q) => q.id));
+            setItems((prev) => prev.map((p) => (pending.has(p.id) ? { ...p, status: "error", error } : p)));
+            break;
+          }
         }
       } catch {
         update(item.id, { status: "error", error: messages.errors.uploadFailed });
