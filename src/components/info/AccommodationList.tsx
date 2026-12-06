@@ -29,7 +29,7 @@ export function AccommodationList({
             <iframe
               src={mapEmbedSrc(query, apiKey)}
               title={`Map — ${acc.name}`}
-              className="h-48 w-full border-0"
+              className="h-52 w-full border-0"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
             />
