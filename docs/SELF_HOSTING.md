@@ -199,6 +199,9 @@ test -s backup.sql && docker compose stop app && \
 docker compose start app
 ```
 
+If the app then exits with `Error: P3005`, the backup came from a database
+without migration history — see [Database created without migrations](#database-created-without-migrations-db-push).
+
 ### Gallery uploads
 
 Wedding photos are **not stored in Postgres**. They live in the `uploads_data`
