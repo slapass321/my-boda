@@ -77,9 +77,15 @@ export function immichUrl(share: ImmichShare, path: string, extra: Record<string
   return `${share.apiBase}${path}?${authParams(share, extra)}`;
 }
 
+export class ImmichError extends Error {
+  constructor(public readonly status: number) {
+    super(`Immich request failed (${status})`);
+  }
+}
+
 async function getJson<T>(url: string, fetchImpl: typeof fetch): Promise<T> {
   const res = await fetchImpl(url, { headers: { Accept: "application/json" }, cache: "no-store" });
-  if (!res.ok) throw new Error(`Immich request failed (${res.status})`);
+  if (!res.ok) throw new ImmichError(res.status);
   return (await res.json()) as T;
 }
 
@@ -89,7 +95,7 @@ type SharedLinkMe = {
   assets?: RawAsset[];
 };
 type TimeBucket = { timeBucket: string; count: number };
-type TimeBucketAssets = { id: string[]; isImage: boolean[]; ratio?: number[] };
+type TimeBucketAssets = { id: string[]; isImage: boolean[]; ratio?: number[] } | RawAsset[];
 
 function fromRaw(asset: RawAsset): ImmichAsset {
   const w = asset.width ?? asset.exifInfo?.exifImageWidth;
@@ -98,8 +104,9 @@ function fromRaw(asset: RawAsset): ImmichAsset {
 }
 
 /**
- * List the shared album's assets, newest first. Uses the timeline API
- * (Immich ≥ 1.133); falls back to `album.assets` returned by older servers.
+ * List the shared album's assets, newest first. Uses assets embedded in the
+ * shared-link response when present, otherwise the timeline API — columnar
+ * (Immich ≥ 1.133) or, on a 400, the legacy `size=MONTH` variant.
  */
 export async function listImmichAlbum(share: ImmichShare, fetchImpl: typeof fetch = fetch): Promise<ImmichAlbum> {
   const me = await getJson<SharedLinkMe>(immichUrl(share, "/shared-links/me"), fetchImpl);
@@ -107,27 +114,40 @@ export async function listImmichAlbum(share: ImmichShare, fetchImpl: typeof fetc
   if (!me.album) {
     return { assets: (me.assets ?? []).map(fromRaw) };
   }
-  if (Array.isArray(me.album.assets) && me.album.assets.length > 0) {
-    return { name: me.album.albumName, assets: me.album.assets.map(fromRaw) };
+  const name = me.album.albumName;
+  const embedded = me.album.assets?.length ? me.album.assets : me.assets?.length ? me.assets : null;
+  if (embedded) {
+    return { name, assets: embedded.map(fromRaw) };
   }
 
   const albumId = me.album.id;
-  const buckets = await getJson<TimeBucket[]>(
-    immichUrl(share, "/timeline/buckets", { albumId, order: "desc" }),
-    fetchImpl
-  );
-  const pages = await Promise.all(
-    buckets.map((bucket) =>
-      getJson<TimeBucketAssets>(
-        immichUrl(share, "/timeline/bucket", { albumId, timeBucket: bucket.timeBucket, order: "desc" }),
-        fetchImpl
+  const readTimeline = async (extra: Record<string, string>) => {
+    const buckets = await getJson<TimeBucket[]>(
+      immichUrl(share, "/timeline/buckets", { albumId, order: "desc", ...extra }),
+      fetchImpl
+    );
+    return Promise.all(
+      buckets.map((bucket) =>
+        getJson<TimeBucketAssets>(
+          immichUrl(share, "/timeline/bucket", { albumId, timeBucket: bucket.timeBucket, order: "desc", ...extra }),
+          fetchImpl
+        )
       )
-    )
-  );
+    );
+  };
+  let pages: TimeBucketAssets[];
+  try {
+    pages = await readTimeline({});
+  } catch (err) {
+    if (!(err instanceof ImmichError && err.status === 400)) throw err;
+    pages = await readTimeline({ size: "MONTH" });
+  }
   const assets = pages.flatMap((page) =>
-    page.id.map((id, i) => ({ id, isImage: page.isImage[i] ?? true, ratio: page.ratio?.[i] || 1 }))
+    Array.isArray(page)
+      ? page.map(fromRaw)
+      : page.id.map((id, i) => ({ id, isImage: page.isImage[i] ?? true, ratio: page.ratio?.[i] || 1 }))
   );
-  return { name: me.album.albumName, assets };
+  return { name, assets };
 }
 
 export type ImmichUploadResult = { id: string; status: "created" | "replaced" | "duplicate" };
@@ -148,6 +168,20 @@ export async function uploadToImmich(
   form.append("deviceId", "my-boda");
 
   const res = await fetchImpl(immichUrl(share, "/assets"), { method: "POST", body: form, cache: "no-store" });
-  if (!res.ok) throw new Error(`Immich upload failed (${res.status})`);
-  return (await res.json()) as ImmichUploadResult;
+  if (!res.ok) throw new ImmichError(res.status);
+  const result = (await res.json()) as ImmichUploadResult;
+
+  // Older Immich servers don't add shared-link uploads to the album themselves;
+  // newer ones already did and report the asset as a duplicate here.
+  const me = await getJson<SharedLinkMe>(immichUrl(share, "/shared-links/me"), fetchImpl);
+  if (me.album) {
+    const add = await fetchImpl(immichUrl(share, `/albums/${me.album.id}/assets`), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: [result.id] }),
+      cache: "no-store",
+    });
+    if (!add.ok) throw new ImmichError(add.status);
+  }
+  return result;
 }

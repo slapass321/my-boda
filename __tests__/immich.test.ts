@@ -57,6 +57,25 @@ describe("listImmichAlbum", () => {
     expect(await listImmichAlbum(share, fetchImpl)).toEqual({ name: "Old", assets: [{ id: "x", isImage: true, ratio: 2 }] });
   });
 
+  it("uses top-level shared-link assets when present", async () => {
+    const fetchImpl = (async () =>
+      jsonResponse({ album: { id: "alb", albumName: "Mid" }, assets: [{ id: "y", type: "VIDEO" }] })) as unknown as typeof fetch;
+    expect(await listImmichAlbum(share, fetchImpl)).toEqual({ name: "Mid", assets: [{ id: "y", isImage: false, ratio: 1 }] });
+  });
+
+  it("retries the legacy size=MONTH timeline on a 400", async () => {
+    const calls: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      calls.push(url);
+      if (url.includes("/shared-links/me")) return jsonResponse({ album: { id: "alb", albumName: "Legacy" }, assets: [] });
+      if (!url.includes("size=MONTH")) return jsonResponse({ message: "size must be MONTH or DAY" }, 400);
+      if (url.includes("/timeline/buckets")) return jsonResponse([{ timeBucket: "2027-06-01", count: 1 }]);
+      return jsonResponse([{ id: "z", type: "IMAGE", exifInfo: { exifImageWidth: 3, exifImageHeight: 2 } }]);
+    }) as unknown as typeof fetch;
+    expect(await listImmichAlbum(share, fetchImpl)).toEqual({ name: "Legacy", assets: [{ id: "z", isImage: true, ratio: 1.5 }] });
+    expect(calls.filter((u) => u.includes("size=MONTH"))).toHaveLength(2);
+  });
+
   it("throws on upstream errors", async () => {
     const fetchImpl = (async () => jsonResponse({}, 401)) as unknown as typeof fetch;
     await expect(listImmichAlbum(share, fetchImpl)).rejects.toThrow("401");
@@ -64,9 +83,15 @@ describe("listImmichAlbum", () => {
 });
 
 describe("uploadToImmich", () => {
-  it("posts multipart data with the share key", async () => {
+  it("posts multipart data with the share key and adds the asset to the album", async () => {
     let captured: { url: string; body: FormData } | null = null;
-    const fetchImpl = (async (url: string, init: RequestInit) => {
+    let albumAdd: { url: string; method?: string; body?: string } | null = null;
+    const fetchImpl = (async (url: string, init: RequestInit = {}) => {
+      if (url.includes("/shared-links/me")) return jsonResponse({ album: { id: "alb" } });
+      if (url.includes("/albums/")) {
+        albumAdd = { url, method: init.method, body: init.body as string };
+        return jsonResponse([{ id: "new", success: true }]);
+      }
       captured = { url, body: init.body as FormData };
       return jsonResponse({ id: "new", status: "created" }, 201);
     }) as unknown as typeof fetch;
@@ -78,5 +103,10 @@ describe("uploadToImmich", () => {
     expect(captured!.body.get("filename")).toBe("pic.jpg");
     expect(captured!.body.get("fileCreatedAt")).toBe("2027-06-12T00:00:00.000Z");
     expect(captured!.body.get("assetData")).toBeInstanceOf(File);
+    expect(albumAdd).toEqual({
+      url: "https://photos.example.com/api/albums/alb/assets?key=key1",
+      method: "PUT",
+      body: JSON.stringify({ ids: ["new"] }),
+    });
   });
 });
