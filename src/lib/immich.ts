@@ -152,6 +152,22 @@ export async function listImmichAlbum(share: ImmichShare, fetchImpl: typeof fetc
   return { name, assets };
 }
 
+async function addToAlbum(share: ImmichShare, albumId: string, assetId: string, fetchImpl: typeof fetch) {
+  try {
+    const res = await fetchImpl(immichUrl(share, `/albums/${albumId}/assets`), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: [assetId] }),
+      cache: "no-store",
+    });
+    if (!res.ok) return false;
+    const results = (await res.json()) as { id: string; success: boolean; error?: string }[];
+    return results.every((r) => r.success || r.error === "duplicate");
+  } catch {
+    return false;
+  }
+}
+
 export type ImmichUploadResult = { id: string; status: "created" | "replaced" | "duplicate" };
 
 export async function uploadToImmich(
@@ -174,19 +190,12 @@ export async function uploadToImmich(
   const result = (await res.json()) as ImmichUploadResult;
 
   // Older Immich servers don't add shared-link uploads to the album themselves.
-  // Newer ones already did and may reject this, so it's best-effort.
-  try {
-    const me = await getJson<SharedLinkMe>(immichUrl(share, "/shared-links/me"), fetchImpl);
-    if (me.album) {
-      await fetchImpl(immichUrl(share, `/albums/${me.album.id}/assets`), {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ids: [result.id] }),
-        cache: "no-store",
-      });
-    }
-  } catch {
-    // The asset is uploaded; album membership is handled by the server where supported.
+  // Newer ones already did and may reject this, so a failed add is only an
+  // error when the asset really is missing from the album.
+  const me = await getJson<SharedLinkMe>(immichUrl(share, "/shared-links/me"), fetchImpl);
+  if (me.album && !(await addToAlbum(share, me.album.id, result.id, fetchImpl))) {
+    const album = await listImmichAlbum(share, fetchImpl);
+    if (!album.assets.some((asset) => asset.id === result.id)) throw new ImmichError(502);
   }
   return result;
 }

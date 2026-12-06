@@ -97,17 +97,23 @@ describe("listImmichAlbum", () => {
 });
 
 describe("uploadToImmich", () => {
-  it("still succeeds when the album add is rejected", async () => {
-    const fetchImpl = (async (url: string) => {
-      if (url.includes("/shared-links/me")) return jsonResponse({ album: { id: "alb" } });
+  const rejectedAdd = (albumAssets: { id: string }[]) =>
+    (async (url: string) => {
+      if (url.includes("/shared-links/me")) return jsonResponse({ album: { id: "alb", albumName: "A", assets: albumAssets } });
       if (url.includes("/albums/")) return jsonResponse({ message: "Not found or no album.addAsset access" }, 400);
       return jsonResponse({ id: "new", status: "created" }, 201);
     }) as unknown as typeof fetch;
+
+  it("succeeds when the album add is rejected but the server already added the asset", async () => {
     const share = parseImmichShareUrl("https://photos.example.com/share/key1")!;
-    await expect(uploadToImmich(share, new File(["d"], "a.jpg", { type: "image/jpeg" }), fetchImpl)).resolves.toEqual({
-      id: "new",
-      status: "created",
-    });
+    const file = new File(["d"], "a.jpg", { type: "image/jpeg" });
+    await expect(uploadToImmich(share, file, rejectedAdd([{ id: "new" }]))).resolves.toEqual({ id: "new", status: "created" });
+  });
+
+  it("fails when the album add is rejected and the asset is not in the album", async () => {
+    const share = parseImmichShareUrl("https://photos.example.com/share/key1")!;
+    const file = new File(["d"], "a.jpg", { type: "image/jpeg" });
+    await expect(uploadToImmich(share, file, rejectedAdd([{ id: "other" }]))).rejects.toThrow("Immich request failed (502)");
   });
 
   it("posts multipart data with the share key and adds the asset to the album", async () => {
