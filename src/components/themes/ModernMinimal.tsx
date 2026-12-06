@@ -7,6 +7,18 @@ import type { Dictionary } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { useThemeOptional } from "@/components/theme/ThemeContext";
 import { getThemeForConfig } from "@/lib/theme/service";
+import { Countdown } from "@/components/home/Countdown";
+import { MapEmbed } from "@/components/info/MapEmbed";
+import { Notes } from "@/components/info/Notes";
+
+const DEFAULT_COUNTDOWN_LABELS = {
+  days: "Days",
+  hours: "Hours",
+  minutes: "Minutes",
+  seconds: "Seconds",
+  today: "Today's the day!",
+  married: "Just married!",
+};
 
 function formatDate(dateStr: string, lang: string): string {
   try {
@@ -59,6 +71,15 @@ const ModernMinimal: FC<{ config: SiteConfig; lang?: Locale; dict?: Dictionary }
                 {dict?.nav.info ?? "Info"}
               </Button>
             </div>
+            <div className="mt-10">
+              <Countdown
+            date={effectiveConfig.weddingDate}
+            time={effectiveConfig.weddingTime}
+            labels={dict?.countdown ?? DEFAULT_COUNTDOWN_LABELS}
+            accent={tokens.colors.accent}
+            className="justify-start"
+          />
+            </div>
           </div>
           <div className="relative">
             <div className="aspect-[4/3] border bg-zinc-50 p-6" style={{ borderColor: tokens.colors.border }}>
@@ -80,41 +101,50 @@ const ModernMinimal: FC<{ config: SiteConfig; lang?: Locale; dict?: Dictionary }
         </div>
       </section>
 
-      {/* Schedule */}
-      <section className="border-y bg-zinc-50" style={{ borderColor: tokens.colors.border }}>
-        <div className="mx-auto max-w-6xl px-6 py-content">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-[0.2em]">Schedule</h2>
-            <span className="text-xs uppercase tracking-widest text-zinc-400">3 events</span>
+      {effectiveConfig.schedule.length > 0 && (
+        <section className="border-y bg-zinc-50" style={{ borderColor: tokens.colors.border }}>
+          <div className="mx-auto max-w-6xl px-6 py-content">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold uppercase tracking-[0.2em]">{dict?.info.schedule ?? "Schedule"}</h2>
+              <span className="text-xs uppercase tracking-widest text-zinc-400">{effectiveConfig.schedule.length}</span>
+            </div>
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {effectiveConfig.schedule.map((item, idx) => (
+                <div key={`${item.title}-${idx}`} className="border bg-white p-6" style={{ borderColor: tokens.colors.border }}>
+                  <p className="text-xs font-mono text-zinc-500">{item.time}</p>
+                  <h3 className="mt-2 text-base font-semibold uppercase tracking-tight">{item.title}</h3>
+                  {item.description && <p className="mt-1 text-sm text-zinc-500">{item.description}</p>}
+                  <div className="mt-4 h-1 w-8" style={{ backgroundColor: tokens.colors.accent }} />
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {[
-              { time: "16:00", title: "Ceremony", desc: "Vows & rings" },
-              { time: "17:30", title: "Cocktail", desc: "Drinks on the terrace" },
-              { time: "19:00", title: "Reception", desc: "Dinner & party" },
-            ].map((item) => (
-              <div key={item.title} className="border bg-white p-6" style={{ borderColor: tokens.colors.border }}>
-                <p className="text-xs font-mono text-zinc-500">{item.time}</p>
-                <h3 className="mt-2 text-base font-semibold uppercase tracking-tight">{item.title}</h3>
-                <p className="mt-1 text-sm text-zinc-500">{item.desc}</p>
-                <div className="mt-4 h-1 w-8" style={{ backgroundColor: tokens.colors.accent }} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* Map placeholder */}
+      {effectiveConfig.notes.length > 0 && (
+        <section className="mx-auto max-w-6xl px-6 pt-content">
+          <h2 className="mb-6 text-sm font-semibold uppercase tracking-[0.2em]">{dict?.info.notes ?? "Good to know"}</h2>
+          <Notes items={effectiveConfig.notes} />
+        </section>
+      )}
+
       <section className="mx-auto max-w-6xl px-6 py-content">
         <div className="grid gap-6 md:grid-cols-[1fr_1.5fr]">
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-widest">Venue</h3>
+            <h3 className="text-sm font-semibold uppercase tracking-widest">{dict?.info.venue ?? "Venue"}</h3>
             <p className="mt-2 text-lg font-medium">{effectiveConfig.venue}</p>
-            <p className="mt-2 text-sm text-zinc-500">Directions and map on the Info page. Minimal placeholder for MVP.</p>
+            {effectiveConfig.venueAddress && <p className="mt-2 text-sm text-zinc-500">{effectiveConfig.venueAddress}</p>}
           </div>
-          <div className="flex h-56 items-center justify-center border border-dashed bg-zinc-50" style={{ borderColor: tokens.colors.border }}>
-            <span className="text-xs uppercase tracking-widest text-zinc-400">Map placeholder</span>
-          </div>
+        <MapEmbed
+          venue={effectiveConfig.venue}
+          address={effectiveConfig.venueAddress}
+          venueMapUrl={effectiveConfig.venueMapUrl}
+          apiKey={effectiveConfig.googleMapsApiKey}
+          openLabel={dict?.info.openInMaps}
+          directionsLabel={dict?.info.directions}
+          heightClass="h-64"
+        />
         </div>
       </section>
     </div>

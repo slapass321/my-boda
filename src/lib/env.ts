@@ -21,6 +21,8 @@ import {
   venueMapUrlSchema,
   scheduleItemSchema,
   accommodationSchema,
+  noteSchema,
+  weddingTimeSchema,
   registryLinkSchema,
   registryConfigSchema,
   siteConfigSchema,
@@ -43,6 +45,8 @@ export {
   venueMapUrlSchema,
   scheduleItemSchema,
   accommodationSchema,
+  noteSchema,
+  weddingTimeSchema,
   registryLinkSchema,
   registryConfigSchema,
   siteConfigSchema,
@@ -54,7 +58,7 @@ export {
   isSafeUrl,
 };
 
-export type { Env, PublicEnv, ServerEnv, SiteConfig, ThemeId, ScheduleItem, Accommodation, RegistryConfig, RegistryLink } from "./config";
+export type { Env, PublicEnv, ServerEnv, SiteConfig, ThemeId, ScheduleItem, Accommodation, Note, RegistryConfig, RegistryLink } from "./config";
 
 /**
  * Validate server env strictly — useful at server boot.

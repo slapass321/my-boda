@@ -7,6 +7,18 @@ import type { Dictionary } from "@/lib/i18n";
 import { Button } from "@/components/ui/Button";
 import { useThemeOptional } from "@/components/theme/ThemeContext";
 import { getThemeForConfig } from "@/lib/theme/service";
+import { Countdown } from "@/components/home/Countdown";
+import { MapEmbed } from "@/components/info/MapEmbed";
+import { Notes } from "@/components/info/Notes";
+
+const DEFAULT_COUNTDOWN_LABELS = {
+  days: "Days",
+  hours: "Hours",
+  minutes: "Minutes",
+  seconds: "Seconds",
+  today: "Today's the day!",
+  married: "Just married!",
+};
 
 function formatDate(dateStr: string, lang: string): string {
   try {
@@ -55,6 +67,15 @@ const GardenRomance: FC<{ config: SiteConfig; lang?: Locale; dict?: Dictionary }
             <span className="h-2 w-2 rounded-full" style={{ backgroundColor: tokens.colors.accent }} />
             {effectiveConfig.venue}
           </p>
+          <div className="mt-8">
+            <Countdown
+            date={effectiveConfig.weddingDate}
+            time={effectiveConfig.weddingTime}
+            labels={dict?.countdown ?? DEFAULT_COUNTDOWN_LABELS}
+            accent={tokens.colors.accent}
+            className=""
+          />
+          </div>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
             {/* Buttons consume theme via context */}
             <Button href={`/${lang}/rsvp`} className="rounded-full px-10 shadow-sm">
@@ -73,67 +94,62 @@ const GardenRomance: FC<{ config: SiteConfig; lang?: Locale; dict?: Dictionary }
         </div>
       </section>
 
-      {/* Schedule */}
-      <section className="mx-auto max-w-5xl px-6 pb-content">
-        <div className="bg-white p-8 shadow-sm md:p-12" style={{ borderRadius: tokens.radius.card }}>
-          <h2 className="text-center font-serif text-2xl font-light" style={{ fontFamily: tokens.typography.headingFont }}>
-            A Garden Celebration
-          </h2>
-          <p className="mt-2 text-center text-sm text-stone-500">An afternoon among flowers and friends</p>
-          <div className="mt-10 grid gap-6 md:grid-cols-3">
-            {[
-              { time: "4:00 PM", title: "Ceremony", desc: "Under the olive trees", icon: "♥" },
-              { time: "5:30 PM", title: "Garden Cocktails", desc: "Spritz & small bites", icon: "✿" },
-              { time: "7:00 PM", title: "Feast & Dance", desc: "Long tables, wildflowers", icon: "♪" },
-            ].map((item) => (
-              <div
-                key={item.title}
-                className="border border-stone-100 p-6 text-center"
-                style={{ backgroundColor: tokens.colors.cardMuted, borderRadius: tokens.radius.card }}
-              >
+      {effectiveConfig.schedule.length > 0 && (
+        <section className="mx-auto max-w-5xl px-6 pb-content">
+          <div className="bg-white p-8 shadow-sm md:p-12" style={{ borderRadius: tokens.radius.card }}>
+            <h2 className="text-center font-serif text-2xl font-light" style={{ fontFamily: tokens.typography.headingFont }}>
+              {dict?.info.schedule ?? "Schedule"}
+            </h2>
+            <div className="mt-10 grid gap-6 md:grid-cols-3">
+              {effectiveConfig.schedule.map((item, idx) => (
                 <div
-                  className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm shadow-sm"
-                  style={{ color: tokens.colors.accent }}
+                  key={`${item.title}-${idx}`}
+                  className="border border-stone-100 p-6 text-center"
+                  style={{ backgroundColor: tokens.colors.cardMuted, borderRadius: tokens.radius.card }}
                 >
-                  {item.icon}
+                  <div
+                    className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white text-sm shadow-sm"
+                    style={{ color: tokens.colors.accent }}
+                  >
+                    ✿
+                  </div>
+                  <p className="mt-3 text-xs font-semibold uppercase tracking-widest" style={{ color: tokens.colors.accent }}>
+                    {item.time}
+                  </p>
+                  <h3 className="mt-1 font-serif text-lg" style={{ fontFamily: tokens.typography.headingFont }}>
+                    {item.title}
+                  </h3>
+                  {item.description && <p className="mt-1 text-sm text-stone-500">{item.description}</p>}
                 </div>
-                <p className="mt-3 text-xs font-semibold uppercase tracking-widest" style={{ color: tokens.colors.accent }}>
-                  {item.time}
-                </p>
-                <h3 className="mt-1 font-serif text-lg" style={{ fontFamily: tokens.typography.headingFont }}>
-                  {item.title}
-                </h3>
-                <p className="mt-1 text-sm text-stone-500">{item.desc}</p>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* Map placeholder */}
+      {effectiveConfig.notes.length > 0 && (
+        <section className="mx-auto max-w-5xl px-6 pb-content">
+          <h2
+            className="mb-6 text-center font-serif text-2xl font-light"
+            style={{ fontFamily: tokens.typography.headingFont }}
+          >
+            {dict?.info.notes ?? "Good to know"}
+          </h2>
+          <Notes items={effectiveConfig.notes} />
+        </section>
+      )}
+
       <section className="mx-auto max-w-5xl px-6 pb-content">
-        <div
-          className="overflow-hidden border border-white bg-white shadow-sm"
-          style={{ borderRadius: tokens.radius.card }}
-        >
-          <div className="grid md:grid-cols-[1.1fr_0.9fr]">
-            <div
-              className="flex h-64 items-center justify-center bg-gradient-to-br from-green-50 to-pink-50 p-6 text-center md:h-auto"
-            >
-              <div>
-                <p className="text-xs uppercase tracking-widest text-stone-400">Find us at</p>
-                <p className="mt-1 font-serif text-xl" style={{ fontFamily: tokens.typography.headingFont }}>
-                  {effectiveConfig.venue}
-                </p>
-                <p className="mt-2 text-xs text-stone-400">Map placeholder — see Info for directions</p>
-              </div>
-            </div>
-            <div className="flex h-48 items-center justify-center md:h-64" style={{ backgroundColor: tokens.colors.cardMuted }}>
-              <span className="rounded-full border border-dashed border-stone-300 px-6 py-3 text-xs uppercase tracking-widest text-stone-400">
-                Map placeholder
-              </span>
-            </div>
-          </div>
+        <div style={{ borderRadius: tokens.radius.card }} className="overflow-hidden">
+        <MapEmbed
+          venue={effectiveConfig.venue}
+          address={effectiveConfig.venueAddress}
+          venueMapUrl={effectiveConfig.venueMapUrl}
+          apiKey={effectiveConfig.googleMapsApiKey}
+          openLabel={dict?.info.openInMaps}
+          directionsLabel={dict?.info.directions}
+          heightClass="h-80"
+        />
         </div>
       </section>
     </div>

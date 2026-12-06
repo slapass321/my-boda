@@ -31,6 +31,7 @@ export function isSafeUrl(url: string): boolean {
 
 const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const WEDDING_TIME_RE = /^([01]\d|2[0-3]):[0-5]\d(Z|[+-]([01]\d|2[0-3]):[0-5]\d)?$/;
 
 // ---------------------------------------------------------------------------
 // Primitive / domain schemas (CRITICAL: define once, reuse everywhere)
@@ -53,6 +54,11 @@ export const safeUrlSchema = z
   .url({ message: "Invalid URL" })
   .refine((v) => isSafeUrl(v), { message: "URL must use http or https" });
 
+/** Ceremony start time `HH:MM`, optionally with a UTC offset (`16:00+08:00`) or `Z` */
+export const weddingTimeSchema = z
+  .string()
+  .regex(WEDDING_TIME_RE, { message: "Wedding time must be HH:MM, optionally followed by Z or ±HH:MM" });
+
 /** Venue map URL: either a safe http(s) URL or empty string (no map) */
 export const venueMapUrlSchema = z.union([safeUrlSchema, z.literal("")]);
 
@@ -73,6 +79,15 @@ export const accommodationSchema = z
     name: z.string().min(1, { message: "Accommodation name required" }),
     url: safeUrlSchema.optional(),
     note: z.string().optional(),
+    address: z.string().optional(),
+    mapUrl: safeUrlSchema.optional(),
+  })
+  .strip();
+
+export const noteSchema = z
+  .object({
+    title: z.string().min(1, { message: "Note title required" }),
+    body: z.string().min(1, { message: "Note body required" }),
   })
   .strip();
 
@@ -99,6 +114,7 @@ export const registryConfigSchema = z
 export type ThemeId = z.infer<typeof themeIdSchema>;
 export type ScheduleItem = z.infer<typeof scheduleItemSchema>;
 export type Accommodation = z.infer<typeof accommodationSchema>;
+export type Note = z.infer<typeof noteSchema>;
 export type RegistryLink = z.infer<typeof registryLinkSchema>;
 export type RegistryConfig = z.infer<typeof registryConfigSchema>;
 
@@ -117,6 +133,10 @@ export const publicEnvSchema = z.object({
   NEXT_PUBLIC_ACCOMMODATIONS_JSON: z.string().optional(),
   NEXT_PUBLIC_REGISTRY_JSON: z.string().optional(),
   NEXT_PUBLIC_VENUE_MAP_URL: z.union([safeUrlSchema, z.literal("")]).optional(),
+  NEXT_PUBLIC_VENUE_ADDRESS: z.string().optional(),
+  NEXT_PUBLIC_WEDDING_TIME: z.union([weddingTimeSchema, z.literal("")]).optional(),
+  NEXT_PUBLIC_NOTES_JSON: z.string().optional(),
+  NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: z.string().optional(),
   // Feature flags & API endpoints (extensible — validated as JSON)
   NEXT_PUBLIC_API_URL: safeUrlSchema.optional(),
   NEXT_PUBLIC_FEATURE_FLAGS_JSON: z.string().optional(),
@@ -127,6 +147,8 @@ export const publicEnvSchema = z.object({
 export const serverEnvSchema = z.object({
   DATABASE_URL: z.string().min(1).optional().default("postgresql://myboda:myboda@localhost:5432/myboda"),
   ADMIN_PASSWORD: z.string().optional(),
+  IMMICH_SHARE_URL: z.union([safeUrlSchema, z.literal("")]).optional(),
+  IMMICH_INTERNAL_URL: z.union([safeUrlSchema, z.literal("")]).optional(),
   NODE_ENV: z.enum(["development", "production", "test"]).optional().default("development"),
 });
 
@@ -200,12 +222,16 @@ export const apiEndpointsSchema = z
 export const siteConfigSchema = z.object({
   coupleName: z.string().min(1).default("Alex & Sam"),
   weddingDate: isoDateSchema.default("2027-06-12"),
+  weddingTime: z.union([weddingTimeSchema, z.literal("")]).default(""),
   venue: z.string().min(1).default("Villa del Sol, Barcelona"),
+  venueAddress: z.string().default(""),
+  googleMapsApiKey: z.string().default(""),
   theme: themeIdSchema.default("classic"),
   accentColor: hexColorSchema.default("#b48a78"),
   schedule: z.array(scheduleItemSchema).default([]),
   venueMapUrl: venueMapUrlSchema.default(""),
   accommodations: z.array(accommodationSchema).default([]),
+  notes: z.array(noteSchema).default([]),
   registry: registryConfigSchema.default({ links: [] }),
   // Extensible: feature flags & API endpoints (validated, self-documenting)
   apiUrl: safeUrlSchema.optional(),
@@ -269,6 +295,10 @@ function parseSchedule(value: string | undefined): ScheduleItem[] {
 
 function parseAccommodations(value: string | undefined): Accommodation[] {
   return parseJsonArrayEnv(value, accommodationSchema, []);
+}
+
+function parseNotes(value: string | undefined): Note[] {
+  return parseJsonArrayEnv(value, noteSchema, []);
 }
 
 function parseRegistry(value: string | undefined): RegistryConfig {
@@ -348,12 +378,16 @@ export function getSiteConfigFromEnv(
 
   const coupleName = parseStringWithSchema(z.string().min(1), env.NEXT_PUBLIC_COUPLE_NAME, "Alex & Sam");
   const weddingDate = parseStringWithSchema(isoDateSchema, env.NEXT_PUBLIC_WEDDING_DATE, "2027-06-12");
+  const weddingTime = parseStringWithSchema(weddingTimeSchema, env.NEXT_PUBLIC_WEDDING_TIME, "");
   const venue = parseStringWithSchema(z.string().min(1), env.NEXT_PUBLIC_VENUE, "Villa del Sol, Barcelona");
+  const venueAddress = (env.NEXT_PUBLIC_VENUE_ADDRESS ?? "").trim();
+  const googleMapsApiKey = (env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "").trim();
   const theme = parseStringWithSchema(themeIdSchema as unknown as z.ZodType<string>, env.NEXT_PUBLIC_THEME, "classic") as ThemeId;
   const accentColor = parseStringWithSchema(hexColorSchema, env.NEXT_PUBLIC_ACCENT, "#b48a78");
 
   const schedule = parseSchedule(env.NEXT_PUBLIC_SCHEDULE_JSON);
   const accommodations = parseAccommodations(env.NEXT_PUBLIC_ACCOMMODATIONS_JSON);
+  const notes = parseNotes(env.NEXT_PUBLIC_NOTES_JSON);
   const registry = parseRegistry(env.NEXT_PUBLIC_REGISTRY_JSON);
   const venueMapUrl = parseVenueMapUrl(env.NEXT_PUBLIC_VENUE_MAP_URL);
   const featureFlags = parseFeatureFlags(env.NEXT_PUBLIC_FEATURE_FLAGS_JSON);
@@ -363,12 +397,16 @@ export function getSiteConfigFromEnv(
   const candidate: SiteConfig = {
     coupleName,
     weddingDate,
+    weddingTime,
     venue,
+    venueAddress,
+    googleMapsApiKey,
     theme,
     accentColor,
     schedule,
     venueMapUrl,
     accommodations,
+    notes,
     registry,
     apiUrl,
     featureFlags,
@@ -446,6 +484,12 @@ export function validateEnv(
     NEXT_PUBLIC_ACCOMMODATIONS_JSON: rawEnv.NEXT_PUBLIC_ACCOMMODATIONS_JSON,
     NEXT_PUBLIC_REGISTRY_JSON: rawEnv.NEXT_PUBLIC_REGISTRY_JSON,
     NEXT_PUBLIC_VENUE_MAP_URL: rawEnv.NEXT_PUBLIC_VENUE_MAP_URL,
+    NEXT_PUBLIC_VENUE_ADDRESS: rawEnv.NEXT_PUBLIC_VENUE_ADDRESS,
+    NEXT_PUBLIC_WEDDING_TIME: rawEnv.NEXT_PUBLIC_WEDDING_TIME,
+    NEXT_PUBLIC_NOTES_JSON: rawEnv.NEXT_PUBLIC_NOTES_JSON,
+    NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: rawEnv.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
+    IMMICH_SHARE_URL: rawEnv.IMMICH_SHARE_URL,
+    IMMICH_INTERNAL_URL: rawEnv.IMMICH_INTERNAL_URL,
     NEXT_PUBLIC_API_URL: rawEnv.NEXT_PUBLIC_API_URL,
     NEXT_PUBLIC_FEATURE_FLAGS_JSON: rawEnv.NEXT_PUBLIC_FEATURE_FLAGS_JSON,
     NEXT_PUBLIC_API_ENDPOINTS_JSON: rawEnv.NEXT_PUBLIC_API_ENDPOINTS_JSON,

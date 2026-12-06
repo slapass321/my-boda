@@ -67,7 +67,9 @@
     "emptyAccommodations": "Details zur Unterkunft werden noch bekannt gegeben.",
     "visitWebsite": "Website besuchen",
     "mapFallback": "Kartenlink nicht konfiguriert. Details zum Ort oben.",
-    "openInMaps": "In Google Maps öffnen"
+    "openInMaps": "In Google Maps öffnen",
+    "notes": "Gut zu wissen",
+    "directions": "Route planen"
   },
   "registry": {
     "title": "Geschenkliste",
@@ -397,7 +399,27 @@
       "quota": "Diese Einladung hat ihr Fotolimit erreicht.",
       "rateLimited": "Zu viele Uploads — warte eine Minute und versuche es erneut.",
       "uploadFailed": "Upload fehlgeschlagen. Bitte erneut versuchen.",
-      "deleteFailed": "Foto konnte nicht gelöscht werden."
-    }
+      "deleteFailed": "Foto konnte nicht gelöscht werden.",
+      "tooLargeMedia": "Die Datei ist zu groß."
+    },
+    "immichSubtitle": "Sieh dir die Fotos aller Gäste an und füge deine hinzu — sie landen direkt in unserem gemeinsamen Album.",
+    "immichUploadHint": "Fotos und Videos werden in Originalqualität in unser gemeinsames Album hochgeladen.",
+    "immichUnavailable": "Das Album kann gerade nicht geladen werden — nutze den Album-Link oben.",
+    "openAlbum": "Ganzes Album öffnen",
+    "chooseMedia": "Fotos & Videos auswählen",
+    "openPhoto": "Foto öffnen",
+    "video": "Video",
+    "playInImmich": "Im Album abspielen",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "close": "Schließen"
+  },
+  "countdown": {
+    "days": "Tage",
+    "hours": "Stunden",
+    "minutes": "Minuten",
+    "seconds": "Sekunden",
+    "today": "Heute ist der große Tag!",
+    "married": "Frisch verheiratet!"
   }
 }

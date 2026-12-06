@@ -67,7 +67,9 @@
     "emptyAccommodations": "Accommodation details to be announced.",
     "visitWebsite": "Visit website",
     "mapFallback": "Map link not configured. Venue details above.",
-    "openInMaps": "Open in Google Maps"
+    "openInMaps": "Open in Google Maps",
+    "notes": "Good to know",
+    "directions": "Get directions"
   },
   "registry": {
     "title": "Gift Registry",
@@ -397,7 +399,27 @@
       "quota": "This invitation has reached its photo limit.",
       "rateLimited": "Too many uploads — wait a minute and try again.",
       "uploadFailed": "Upload failed. Please try again.",
-      "deleteFailed": "Could not delete the photo."
-    }
+      "deleteFailed": "Could not delete the photo.",
+      "tooLargeMedia": "That file is too large to upload."
+    },
+    "immichSubtitle": "Browse everyone's photos and add your own — they go straight into our shared album.",
+    "immichUploadHint": "Photos and videos are uploaded in full quality to our shared album.",
+    "immichUnavailable": "The photo album can't be loaded right now — use the album link above.",
+    "openAlbum": "Open the full album",
+    "chooseMedia": "Choose photos & videos",
+    "openPhoto": "Open photo",
+    "video": "Video",
+    "playInImmich": "Play in album",
+    "previous": "Previous",
+    "next": "Next",
+    "close": "Close"
+  },
+  "countdown": {
+    "days": "Days",
+    "hours": "Hours",
+    "minutes": "Minutes",
+    "seconds": "Seconds",
+    "today": "Today's the day!",
+    "married": "Just married!"
   }
 }

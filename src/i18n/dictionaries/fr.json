@@ -67,7 +67,9 @@
     "emptyAccommodations": "Détails d'hébergement à annoncer.",
     "visitWebsite": "Visiter le site web",
     "mapFallback": "Lien de carte non configuré. Détails du lieu ci-dessus.",
-    "openInMaps": "Ouvrir dans Google Maps"
+    "openInMaps": "Ouvrir dans Google Maps",
+    "notes": "Bon à savoir",
+    "directions": "Itinéraire"
   },
   "registry": {
     "title": "Liste de cadeaux",
@@ -397,7 +399,27 @@
       "quota": "Cette invitation a atteint sa limite de photos.",
       "rateLimited": "Trop d'envois — attendez une minute et réessayez.",
       "uploadFailed": "L'envoi a échoué. Réessayez.",
-      "deleteFailed": "Impossible de supprimer la photo."
-    }
+      "deleteFailed": "Impossible de supprimer la photo.",
+      "tooLargeMedia": "Ce fichier est trop volumineux."
+    },
+    "immichSubtitle": "Parcourez les photos de chacun et ajoutez les vôtres — elles vont directement dans notre album partagé.",
+    "immichUploadHint": "Photos et vidéos sont envoyées en qualité originale dans notre album partagé.",
+    "immichUnavailable": "L'album ne peut pas être chargé pour le moment — utilisez le lien ci-dessus.",
+    "openAlbum": "Ouvrir l'album complet",
+    "chooseMedia": "Choisir photos et vidéos",
+    "openPhoto": "Ouvrir la photo",
+    "video": "Vidéo",
+    "playInImmich": "Lire dans l'album",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "close": "Fermer"
+  },
+  "countdown": {
+    "days": "Jours",
+    "hours": "Heures",
+    "minutes": "Minutes",
+    "seconds": "Secondes",
+    "today": "C'est le grand jour !",
+    "married": "Jeunes mariés !"
   }
 }
