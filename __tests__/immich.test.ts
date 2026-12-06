@@ -96,6 +96,38 @@ describe("listImmichAlbum", () => {
   });
 });
 
+describe("password-protected shares", () => {
+  const share = parseImmichShareUrl("https://photos.example.com/share/key1", undefined, "pw")!;
+
+  it("logs in with POST /shared-links/login on current Immich", async () => {
+    const calls: { url: string; method?: string; body?: unknown }[] = [];
+    const fetchImpl = (async (url: string, init: RequestInit = {}) => {
+      calls.push({ url, method: init.method, body: init.body });
+      if (url.includes("/shared-links/login")) return jsonResponse({ album: { id: "alb", albumName: "A", assets: [{ id: "a1" }] } }, 201);
+      return jsonResponse({ message: "unexpected" }, 500);
+    }) as unknown as typeof fetch;
+    expect(await listImmichAlbum(share, fetchImpl)).toEqual({ name: "A", assets: [{ id: "a1", isImage: true, ratio: 1 }] });
+    expect(calls[0]).toEqual({
+      url: "https://photos.example.com/api/shared-links/login?key=key1",
+      method: "POST",
+      body: JSON.stringify({ password: "pw" }),
+    });
+  });
+
+  it("falls back to the password query on older Immich", async () => {
+    const fetchImpl = (async (url: string) => {
+      if (url.includes("/shared-links/login")) return jsonResponse({ message: "Not Found" }, 404);
+      if (url.includes("/shared-links/me?password=pw&key=key1")) return jsonResponse({ assets: [{ id: "a1" }] });
+      return jsonResponse({ message: "Password required" }, 401);
+    }) as unknown as typeof fetch;
+    expect((await listImmichAlbum(share, fetchImpl)).assets.map((a) => a.id)).toEqual(["a1"]);
+  });
+
+  it("reads IMMICH_SHARE_PASSWORD", () => {
+    expect(getImmichShare({ IMMICH_SHARE_URL: "https://photos.example.com/share/key1", IMMICH_SHARE_PASSWORD: "pw" })?.password).toBe("pw");
+  });
+});
+
 describe("uploadToImmich", () => {
   const rejectedAdd = (albumAssets: { id: string }[]) =>
     (async (url: string) => {

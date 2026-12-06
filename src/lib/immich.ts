@@ -6,6 +6,7 @@
  * (`https://photos.example.com/share/<key>` or `https://photos.example.com/s/<slug>`).
  * The site lists the album and forwards guest uploads using the link's key;
  * Immich adds anything uploaded with a shared-link key to that album.
+ * Password-protected links need IMMICH_SHARE_PASSWORD.
  */
 
 export type ImmichShare = {
@@ -13,6 +14,7 @@ export type ImmichShare = {
   apiBase: string;
   key?: string;
   slug?: string;
+  password?: string;
 };
 
 export type ImmichAsset = {
@@ -28,7 +30,11 @@ export type ImmichAlbum = {
 
 export const IMMICH_ASSET_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function parseImmichShareUrl(shareUrl: string | undefined, internalUrl?: string): ImmichShare | null {
+export function parseImmichShareUrl(
+  shareUrl: string | undefined,
+  internalUrl?: string,
+  password?: string
+): ImmichShare | null {
   if (!shareUrl) return null;
   let u: URL;
   try {
@@ -57,13 +63,18 @@ export function parseImmichShareUrl(shareUrl: string | undefined, internalUrl?: 
     shareUrl: u.toString(),
     apiBase: `${base.replace(/\/+$/, "")}/api`,
     ...(kind === "share" ? { key: token } : { slug: token }),
+    ...(password ? { password } : {}),
   };
 }
 
 export function getImmichShare(
   env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env
 ): ImmichShare | null {
-  return parseImmichShareUrl(env.IMMICH_SHARE_URL?.trim(), env.IMMICH_INTERNAL_URL?.trim() || undefined);
+  return parseImmichShareUrl(
+    env.IMMICH_SHARE_URL?.trim(),
+    env.IMMICH_INTERNAL_URL?.trim() || undefined,
+    env.IMMICH_SHARE_PASSWORD || undefined
+  );
 }
 
 function authParams(share: ImmichShare, extra: Record<string, string> = {}): string {
@@ -94,6 +105,23 @@ type SharedLinkMe = {
   album?: { id: string; albumName?: string; assets?: RawAsset[] };
   assets?: RawAsset[];
 };
+/**
+ * Shared-link metadata. Immich only checks the link password here; Immich ≥ 2
+ * takes it via POST /shared-links/login, older servers as a `password` query.
+ */
+async function getSharedLinkMe(share: ImmichShare, fetchImpl: typeof fetch): Promise<SharedLinkMe> {
+  if (!share.password) return getJson<SharedLinkMe>(immichUrl(share, "/shared-links/me"), fetchImpl);
+  const res = await fetchImpl(immichUrl(share, "/shared-links/login"), {
+    method: "POST",
+    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    body: JSON.stringify({ password: share.password }),
+    cache: "no-store",
+  });
+  if (res.ok) return (await res.json()) as SharedLinkMe;
+  if (res.status !== 404) throw new ImmichError(res.status);
+  return getJson<SharedLinkMe>(immichUrl(share, "/shared-links/me", { password: share.password }), fetchImpl);
+}
+
 type TimeBucket = { timeBucket: string; count: number };
 type TimeBucketAssets = { id: string[]; isImage: boolean[]; ratio?: number[] } | RawAsset[];
 
@@ -109,7 +137,7 @@ function fromRaw(asset: RawAsset): ImmichAsset {
  * (Immich ≥ 1.133) or, on a 400, the legacy `size=MONTH` variant.
  */
 export async function listImmichAlbum(share: ImmichShare, fetchImpl: typeof fetch = fetch): Promise<ImmichAlbum> {
-  const me = await getJson<SharedLinkMe>(immichUrl(share, "/shared-links/me"), fetchImpl);
+  const me = await getSharedLinkMe(share, fetchImpl);
 
   if (!me.album) {
     return { assets: (me.assets ?? []).map(fromRaw) };
@@ -192,7 +220,7 @@ export async function uploadToImmich(
   // Older Immich servers don't add shared-link uploads to the album themselves.
   // Newer ones already did and may reject this, so a failed add is only an
   // error when the asset really is missing from the album.
-  const me = await getJson<SharedLinkMe>(immichUrl(share, "/shared-links/me"), fetchImpl);
+  const me = await getSharedLinkMe(share, fetchImpl);
   if (me.album && !(await addToAlbum(share, me.album.id, result.id, fetchImpl))) {
     const album = await listImmichAlbum(share, fetchImpl);
     if (!album.assets.some((asset) => asset.id === result.id)) throw new ImmichError(502);

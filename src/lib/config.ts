@@ -149,6 +149,7 @@ export const serverEnvSchema = z.object({
   ADMIN_PASSWORD: z.string().optional(),
   IMMICH_SHARE_URL: z.union([safeUrlSchema, z.literal("")]).optional(),
   IMMICH_INTERNAL_URL: z.union([safeUrlSchema, z.literal("")]).optional(),
+  IMMICH_SHARE_PASSWORD: z.string().optional(),
   NODE_ENV: z.enum(["development", "production", "test"]).optional().default("development"),
 });
 
@@ -490,6 +491,7 @@ export function validateEnv(
     NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: rawEnv.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
     IMMICH_SHARE_URL: rawEnv.IMMICH_SHARE_URL,
     IMMICH_INTERNAL_URL: rawEnv.IMMICH_INTERNAL_URL,
+    IMMICH_SHARE_PASSWORD: rawEnv.IMMICH_SHARE_PASSWORD,
     NEXT_PUBLIC_API_URL: rawEnv.NEXT_PUBLIC_API_URL,
     NEXT_PUBLIC_FEATURE_FLAGS_JSON: rawEnv.NEXT_PUBLIC_FEATURE_FLAGS_JSON,
     NEXT_PUBLIC_API_ENDPOINTS_JSON: rawEnv.NEXT_PUBLIC_API_ENDPOINTS_JSON,
