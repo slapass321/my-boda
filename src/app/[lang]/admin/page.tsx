@@ -52,12 +52,12 @@ export default async function AdminPage({ params, searchParams }: { params: Prom
       <div className="mb-6 flex items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{dict.guestManagement}</h1>
         <div className="flex items-center gap-2">
-          {(role === "COUPLE" || role === "SYSADMIN") && !getImmichShare() && (
+          {(role === "COUPLE" || role === "SYSADMIN") && (
             <a
               href="/api/v1/admin/gallery/export"
               className="rounded border px-3 py-1.5 text-sm hover:bg-gray-50"
             >
-              {dict.exportPhotos}
+              {getImmichShare() ? dict.exportLocalPhotos : dict.exportPhotos}
             </a>
           )}
           <form
