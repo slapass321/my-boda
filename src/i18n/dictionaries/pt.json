@@ -67,7 +67,9 @@
     "emptyAccommodations": "Detalhes de alojamento a anunciar.",
     "visitWebsite": "Visitar site",
     "mapFallback": "Link de mapa não configurado. Detalhes do local acima.",
-    "openInMaps": "Abrir no Google Maps"
+    "openInMaps": "Abrir no Google Maps",
+    "notes": "Bom saber",
+    "directions": "Como chegar"
   },
   "registry": {
     "title": "Lista de presentes",
@@ -397,7 +399,28 @@
       "quota": "Este convite atingiu o limite de fotos.",
       "rateLimited": "Demasiados envios — aguarde um minuto e tente novamente.",
       "uploadFailed": "O envio falhou. Tente novamente.",
-      "deleteFailed": "Não foi possível eliminar a foto."
-    }
+      "deleteFailed": "Não foi possível eliminar a foto.",
+      "tooLargeMedia": "O ficheiro é demasiado grande."
+    },
+    "immichSubtitle": "Veja as fotos de todos e adicione as suas — elas vão direto para o nosso álbum partilhado.",
+    "immichUploadHint": "Fotos e vídeos são enviados em qualidade original para o nosso álbum partilhado.",
+    "immichUnavailable": "Não é possível carregar o álbum agora — use o link do álbum acima.",
+    "openAlbum": "Abrir o álbum completo",
+    "chooseMedia": "Escolher fotos e vídeos",
+    "openPhoto": "Abrir foto",
+    "video": "Vídeo",
+    "playInImmich": "Reproduzir no álbum",
+    "previous": "Anterior",
+    "next": "Seguinte",
+    "close": "Fechar"
+  },
+  "countdown": {
+    "label": "Contagem regressiva para o casamento",
+    "days": "Dias",
+    "hours": "Horas",
+    "minutes": "Minutos",
+    "seconds": "Segundos",
+    "today": "Hoje é o grande dia!",
+    "married": "Recém-casados!"
   }
 }

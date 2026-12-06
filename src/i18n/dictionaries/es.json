@@ -67,7 +67,9 @@
     "emptyAccommodations": "Detalles de alojamiento por anunciar.",
     "visitWebsite": "Visitar sitio web",
     "mapFallback": "Enlace de mapa no configurado. Detalles del lugar arriba.",
-    "openInMaps": "Abrir en Google Maps"
+    "openInMaps": "Abrir en Google Maps",
+    "notes": "Información útil",
+    "directions": "Cómo llegar"
   },
   "registry": {
     "title": "Registro de regalos",
@@ -397,7 +399,28 @@
       "quota": "Esta invitación ha alcanzado el límite de fotos.",
       "rateLimited": "Demasiadas subidas: espera un minuto e inténtalo de nuevo.",
       "uploadFailed": "No se pudo subir. Inténtalo de nuevo.",
-      "deleteFailed": "No se pudo eliminar la foto."
-    }
+      "deleteFailed": "No se pudo eliminar la foto.",
+      "tooLargeMedia": "El archivo es demasiado grande."
+    },
+    "immichSubtitle": "Mira las fotos de todos y añade las tuyas: van directamente a nuestro álbum compartido.",
+    "immichUploadHint": "Las fotos y vídeos se suben en calidad original a nuestro álbum compartido.",
+    "immichUnavailable": "No se puede cargar el álbum ahora mismo; usa el enlace del álbum de arriba.",
+    "openAlbum": "Abrir el álbum completo",
+    "chooseMedia": "Elegir fotos y vídeos",
+    "openPhoto": "Abrir foto",
+    "video": "Vídeo",
+    "playInImmich": "Reproducir en el álbum",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "close": "Cerrar"
+  },
+  "countdown": {
+    "label": "Cuenta atrás para la boda",
+    "days": "Días",
+    "hours": "Horas",
+    "minutes": "Minutos",
+    "seconds": "Segundos",
+    "today": "¡Hoy es el gran día!",
+    "married": "¡Recién casados!"
   }
 }

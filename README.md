@@ -60,8 +60,9 @@ Admin dashboard: `http://localhost:3000/admin` — password from `ADMIN_PASSWORD
 | 1 | **Landing & Themes** | Hero countdown, couple story, 3-theme switcher (`classic` / `modern` / `garden`), accent color override |
 | 2 | **Smart RSVP** | Conditional form (attending → headcount/meal/dietary), Zod-validated, idempotent upsert by guest, confirmation feedback |
 | 3 | **Admin Dashboard** | HMAC-hashed password auth, httpOnly session cookie (7-day expiry), guest table with search/filter, stats, CSV export, photo ZIP export, polling refresh, logout |
-| 4 | **Logistics Hub** | `/info` — schedule timeline, venue map embed, accommodations list, all driven by `*_JSON` env vars |
+| 4 | **Logistics Hub** | `/info` + home page — schedule timeline, notes (dress code, parking…), Google Maps venue embed with directions, places to stay each with their own Google Map, all driven by env vars |
 | 5 | **Registry & Gifts** | `/registry` — IBAN/Bizum + external gift links, configurable message, no payment processing (privacy-first) |
+| 7 | **Immich Shared Album** | Optional: set `IMMICH_SHARE_URL` to a public Immich shared-album link and `/gallery` shows that album to anyone, with guest photo/video uploads going straight into it |
 | 6 | **Guest Photo Gallery** | `/gallery` — invite-gated uploads, browser-resized, auto-published; guests delete their own, couple/planners delete any, owners export everything as a ZIP from `/admin`. Photos live on persistent disk (`UPLOAD_DIR`), not in Postgres |
 
 All copy is env-driven — no hardcoded couple data in the repo.
@@ -92,15 +93,21 @@ All variables are documented in [`.env.example`](.env.example). Copy it to `.env
 |---|---|---|---|
 | `NEXT_PUBLIC_COUPLE_NAME` | public | `Alex & Sam` | Couple display name |
 | `NEXT_PUBLIC_WEDDING_DATE` | public | `2027-06-12` | Wedding date `YYYY-MM-DD` (countdown + display) |
+| `NEXT_PUBLIC_WEDDING_TIME` | public | `""` | Ceremony time `HH:MM`, optional offset (`16:00+08:00`) for an exact countdown |
 | `NEXT_PUBLIC_VENUE` | public | `Villa del Sol, Barcelona` | Venue display name |
 | `NEXT_PUBLIC_THEME` | public | `classic` | Theme id: `classic` \| `modern` \| `garden` |
 | `NEXT_PUBLIC_ACCENT` | public | `#b48a78` | Accent hex color |
 | `NEXT_PUBLIC_SCHEDULE_JSON` | public | `""` | Schedule timeline `[{time,title,description?}]` |
-| `NEXT_PUBLIC_ACCOMMODATIONS_JSON` | public | `""` | Accommodations `[{name,url?,note?}]` |
+| `NEXT_PUBLIC_VENUE_ADDRESS` | public | `""` | Venue address for the Google Map / directions (falls back to venue name) |
+| `NEXT_PUBLIC_ACCOMMODATIONS_JSON` | public | `""` | Accommodations `[{name,url?,note?,address?,mapUrl?}]` — each gets a Google Map |
+| `NEXT_PUBLIC_NOTES_JSON` | public | `""` | Guest notes `[{title,body}]` — dress code, parking, kids… |
+| `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` | public | `""` | Optional Maps Embed API key; keyless embed used otherwise |
 | `NEXT_PUBLIC_REGISTRY_JSON` | public | `""` | Registry `{iban?,bizum?,links:[{label,url}],message?}` |
 | `NEXT_PUBLIC_VENUE_MAP_URL` | public | `""` | Google/Apple Maps URL for `/info` |
 | `DATABASE_URL` | server | `postgresql://myboda:myboda@postgres:5432/myboda` | Postgres (Vercel, Neon, Supabase, or Docker `postgres` service) |
 | `UPLOAD_DIR` | server | `./data/uploads` | Persistent directory for gallery photos (Docker volume `uploads_data`). Not supported on Vercel's ephemeral filesystem |
+| `IMMICH_SHARE_URL` | server | `""` | Public Immich shared-album link (allow upload, no password) — switches `/gallery` to Immich |
+| `IMMICH_INTERNAL_URL` | server | `""` | Optional URL the server uses to reach Immich (e.g. `http://immich-server:2283`) |
 | `ADMIN_PASSWORD` | server | `admin123` | Admin dashboard password (HMAC-hashed, httpOnly cookie) |
 
 `NEXT_PUBLIC_*` vars are inlined at build time — rebuild after changing them (`docker compose up --build`, or Redeploy on Vercel).

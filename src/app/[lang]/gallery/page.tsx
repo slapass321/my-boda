@@ -3,6 +3,9 @@ import { cookies } from "next/headers";
 import InviteGate from "@/components/rsvp/InviteGate";
 import { GalleryGrid, type GalleryPhotoView } from "@/components/gallery/GalleryGrid";
 import { GalleryUpload } from "@/components/gallery/GalleryUpload";
+import { ImmichGallery } from "@/components/gallery/ImmichGallery";
+import { ImmichUpload } from "@/components/gallery/ImmichUpload";
+import { getImmichShare, listImmichAlbum, type ImmichAlbum } from "@/lib/immich";
 import { ThemeProvider } from "@/components/theme/ThemeContext";
 import { getSiteConfig } from "@/lib/config";
 import { getDictionary, type Locale } from "@/lib/i18n";
@@ -25,6 +28,49 @@ export default async function GalleryPage({
   const { lang } = await params;
   const config = getSiteConfig();
   const dict = getDictionary(lang);
+  const immich = getImmichShare();
+  if (immich) {
+    let album: ImmichAlbum | null = null;
+    try {
+      album = await listImmichAlbum(immich);
+    } catch (error) {
+      console.error("[gallery] Immich album unavailable:", error);
+    }
+    return (
+      <ThemeProvider config={config}>
+        <div className="mx-auto max-w-5xl px-6 py-content">
+          <div className="mb-8 text-center">
+            <h1 className="font-serif text-4xl font-light tracking-tight">{album?.name || dict.gallery.title}</h1>
+            <p className="mx-auto mt-2 max-w-prose text-sm text-gray-600">{dict.gallery.immichSubtitle}</p>
+            <a
+              href={immich.shareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-block rounded border px-4 py-2 text-sm font-medium hover:bg-stone-50"
+            >
+              {dict.gallery.openAlbum} ↗
+            </a>
+          </div>
+          <div className="mb-8">
+            <ImmichUpload messages={dict.gallery} />
+          </div>
+          {album ? (
+            <>
+              <p className="mb-4 text-xs uppercase tracking-widest text-stone-500">
+                {dict.gallery.photoCount.replace("{count}", String(album.assets.length))}
+              </p>
+              <ImmichGallery assets={album.assets} shareUrl={immich.shareUrl} messages={dict.gallery} />
+            </>
+          ) : (
+            <p role="alert" className="rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+              {dict.gallery.immichUnavailable}
+            </p>
+          )}
+        </div>
+      </ThemeProvider>
+    );
+  }
+
   const cookieStore = await cookies();
   const viewer = await resolveGalleryViewer(
     cookieStore.get("guest_session")?.value,
