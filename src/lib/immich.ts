@@ -89,7 +89,7 @@ async function getJson<T>(url: string, fetchImpl: typeof fetch): Promise<T> {
   return (await res.json()) as T;
 }
 
-type RawAsset = { id: string; type?: string; width?: number | null; height?: number | null; exifInfo?: { exifImageWidth?: number; exifImageHeight?: number } };
+type RawAsset = { id: string; type?: string; fileCreatedAt?: string; width?: number | null; height?: number | null; exifInfo?: { exifImageWidth?: number; exifImageHeight?: number } };
 type SharedLinkMe = {
   album?: { id: string; albumName?: string; assets?: RawAsset[] };
   assets?: RawAsset[];
@@ -117,7 +117,8 @@ export async function listImmichAlbum(share: ImmichShare, fetchImpl: typeof fetc
   const name = me.album.albumName;
   const embedded = me.album.assets?.length ? me.album.assets : me.assets?.length ? me.assets : null;
   if (embedded) {
-    return { name, assets: embedded.map(fromRaw) };
+    const newestFirst = [...embedded].sort((a, b) => (b.fileCreatedAt ?? "").localeCompare(a.fileCreatedAt ?? ""));
+    return { name, assets: newestFirst.map(fromRaw) };
   }
 
   const albumId = me.album.id;

@@ -57,6 +57,18 @@ describe("listImmichAlbum", () => {
     expect(await listImmichAlbum(share, fetchImpl)).toEqual({ name: "Old", assets: [{ id: "x", isImage: true, ratio: 2 }] });
   });
 
+  it("sorts embedded assets newest first", async () => {
+    const fetchImpl = (async () =>
+      jsonResponse({
+        album: { id: "alb" },
+        assets: [
+          { id: "old", fileCreatedAt: "2027-06-12T10:00:00.000Z" },
+          { id: "new", fileCreatedAt: "2027-06-12T18:00:00.000Z" },
+        ],
+      })) as unknown as typeof fetch;
+    expect((await listImmichAlbum(share, fetchImpl)).assets.map((a) => a.id)).toEqual(["new", "old"]);
+  });
+
   it("uses top-level shared-link assets when present", async () => {
     const fetchImpl = (async () =>
       jsonResponse({ album: { id: "alb", albumName: "Mid" }, assets: [{ id: "y", type: "VIDEO" }] })) as unknown as typeof fetch;
